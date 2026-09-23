@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELIZA 中文版</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark">E</span>
+      <div>
+        <h1>ELIZA <span class="brand-sub">中文版</span></h1>
+        <p class="brand-tag">1966 年的電腦心理治療師，用中文跟你聊</p>
+      </div>
+    </div>
+    <button id="reset" class="btn-ghost" type="button" title="清除對話，重新開始">重新開始</button>
+  </header>
+
+  <main id="chat" class="chat" aria-live="polite" aria-label="對話內容"></main>
+
+  <form id="form" class="composer" autocomplete="off">
+    <input id="input" type="text" placeholder="說點什麼…（例如：我今天很累）" maxlength="300" autofocus>
+    <button id="send" type="submit">送出</button>
+  </form>
+
+  <details class="about">
+    <summary>這是什麼？</summary>
+    <p>ELIZA 是 1966 年 MIT 的 Joseph Weizenbaum 寫的聊天程式，是史上第一個有名的 chatbot。最有名的劇本叫 DOCTOR，模仿心理治療師，把你說的話反問回去。</p>
+    <p>它完全沒有理解能力，只靠<strong>關鍵字比對</strong>、<strong>句型分解與重組</strong>、<strong>代名詞反轉</strong>（我→你）三招。這個中文版仿照 <a href="https://www.masswerk.at/elizabot/" target="_blank" rel="noopener">mass:werk 的 ElizaBot</a>，規則全部改寫成中文，放在 <code>eliza-script-zh.js</code>，你可以自己加規則。</p>
+    <p>試試看：「我覺得沒有人喜歡我」、「我媽媽一直罵我」、「你是機器人嗎」、「如果我有錢就好了」。</p>
+  </details>
+</div>
+
+<script src="eliza-script-zh.js"></script>
+<script src="eliza.js"></script>
+<script>
+(function () {
+  var bot = new ElizaBot(ELIZA_SCRIPT_ZH);
+  var chat = document.getElementById("chat");
+  var form = document.getElementById("form");
+  var input = document.getElementById("input");
+  var send = document.getElementById("send");
+  var resetBtn = document.getElementById("reset");
+  var typingEl = null;
+
+  function addMessage(text, who) {
+    var row = document.createElement("div");
+    row.className = "msg " + who;
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    row.appendChild(bubble);
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+    return row;
+  }
+
+  function showTyping() {
+    typingEl = document.createElement("div");
+    typingEl.className = "msg eliza";
+    var bubble = document.createElement("div");
+    bubble.className = "bubble typing";
+    for (var i = 0; i < 3; i++) bubble.appendChild(document.createElement("span"));
+    typingEl.appendChild(bubble);
+    chat.appendChild(typingEl);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function hideTyping() {
+    if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
+    typingEl = null;
+  }
+
+  function setBusy(busy) {
+    input.disabled = busy;
+    send.disabled = busy;
+  }
+
+  function start() {
+    chat.innerHTML = "";
+    bot.reset();
+    setBusy(false);
+    input.value = "";
+    addMessage(bot.getInitial(), "eliza");
+    input.focus();
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = input.value.trim();
+    if (!text) return;
+    addMessage(text, "user");
+    input.value = "";
+
+    var reply = bot.transform(text);
+    setBusy(true);
+    showTyping();
+    // 依回覆長度模擬「打字中」的停頓
+    var delay = 350 + Math.min(1100, reply.length * 35);
+    setTimeout(function () {
+      hideTyping();
+      addMessage(reply, "eliza");
+      if (bot.quit) {
+        addMessage("對話已結束。按「重新開始」可以再聊一次。", "system");
+      } else {
+        setBusy(false);
+        input.focus();
+      }
+    }, delay);
+  });
+
+  resetBtn.addEventListener("click", start);
+  start();
+})();
+</script>
+</body>
+</html>
